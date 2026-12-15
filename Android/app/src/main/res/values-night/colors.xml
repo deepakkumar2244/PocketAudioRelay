@@ -1,0 +1,1 @@
+<resources><color name="launch_bg">#11151C</color><style name="AppStart" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/launch_bg</item></style></resources>
