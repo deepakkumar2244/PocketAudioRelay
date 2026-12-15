@@ -4,7 +4,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
+
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -32,7 +32,7 @@ public class Main extends Activity {
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);l.addView(e,lp);return e;
  }
  @Override public void onCreate(Bundle b){
-  boolean dark=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+  boolean dark=false;
   setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
   super.onCreate(b);
   bg=Color.parseColor(dark?"#11151C":"#F1F4F8");fg=Color.parseColor(dark?"#F6F8FC":"#151E2B");
@@ -64,9 +64,9 @@ public class Main extends Activity {
  private void showIntro(FrameLayout root,ScrollView page,boolean dark){
   page.setVisibility(View.INVISIBLE);
   FrameLayout splash=new FrameLayout(this);splash.setBackgroundColor(bg);root.addView(splash,new FrameLayout.LayoutParams(-1,-1));
-  ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.deepsofts_mark);mark.setImageTintList(ColorStateList.valueOf(dark?Color.WHITE:Color.BLACK));mark.setAlpha(0f);
+  ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.duod_studio);mark.setScaleType(ImageView.ScaleType.FIT_CENTER);mark.setAlpha(0f);
   splash.addView(mark,new FrameLayout.LayoutParams(dp(100),dp(100),Gravity.CENTER));
-  TextView brand=text("DeepSofts",34);brand.setGravity(Gravity.CENTER);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);brand.setTextColor(dark?Color.WHITE:Color.BLACK);brand.setAlpha(0f);
+  TextView brand=text("DUOD Studio",34);brand.setGravity(Gravity.CENTER);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);brand.setTextColor(dark?Color.WHITE:Color.BLACK);brand.setAlpha(0f);
   splash.addView(brand,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
   mark.animate().alpha(1f).setDuration(215).withEndAction(()->mark.animate().alpha(0f).setStartDelay(240).setDuration(160).withEndAction(()->{
    mark.setVisibility(View.GONE);

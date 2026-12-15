@@ -14,8 +14,9 @@ try {
 } finally {
     $archive.Dispose()
 }
+$logo = Join-Path (Split-Path $PSScriptRoot -Parent) 'docs\duod-studio.png'
 $exe = Join-Path $out.FullName 'PocketAudioRelay.exe'
-& $csc /nologo /optimize+ /target:winexe /main:Bootstrap /reference:System.Drawing.dll /reference:System.Windows.Forms.dll "/reference:$dll" "/resource:$dll,NAudio.dll" "/out:$exe" (Join-Path $PSScriptRoot 'PocketAudioRelay.cs')
+& $csc /nologo /optimize+ /target:winexe /main:Bootstrap /reference:System.Drawing.dll /reference:System.Windows.Forms.dll "/reference:$dll" "/resource:$dll,NAudio.dll" "/resource:$logo,DUODStudio.png" "/out:$exe" (Join-Path $PSScriptRoot 'PocketAudioRelay.cs')
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $LASTEXITCODE" }
 Copy-Item (Join-Path $PSScriptRoot 'NAudio-LICENSE.txt') $out.FullName -Force
 Write-Output $exe

@@ -1,6 +1,6 @@
 # Pocket Audio Relay
 
-**By DeepSofts** · Windows transmitter + Android receiver
+**By DUOD Studio** · Windows transmitter + Android receiver
 
 Use your Android phone as the audio bridge from your Windows PC to your Bluetooth earbuds. **The PC does not need Bluetooth.**
 
@@ -13,7 +13,7 @@ Use your Android phone as the audio bridge from your Windows PC to your Bluetoot
 - **Windows audio, not the microphone:** WASAPI loopback captures the active default Windows playback device.
 - **Local connection:** PC can use Ethernet while Android uses Wi-Fi on the same private router. No account or cloud relay.
 - **Fresh pairing code:** the Windows app shows the private IPv4 address, port and code. One phone can listen at a time.
-- **DeepSofts branding:** a short startup fade and system light/dark appearance on both apps. Look for **PocketAudioTraches** and the waveform icon on Android.
+- **DUOD Studio branding:** both apps use a light theme with the black studio logo and a short startup fade. Look for **PocketAudioTraches** and the waveform icon on Android.
 
 <p>
   <img src="docs/windows-demo.png" alt="Windows relay UI with an example IP and system-audio mode" width="540">

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="228" viewBox="0 0 920 228">
 <title>Pocket Audio Relay audio path</title>
 <rect width="920" height="228" rx="24" fill="#151b29"/>
-<text x="32" y="46" fill="#a8c4ff" font-family="monospace" font-size="15" letter-spacing="3">DEEPSOFTS / AUDIO PATH</text>
+<text x="32" y="46" fill="#a8c4ff" font-family="monospace" font-size="15" letter-spacing="3">DUOD STUDIO / AUDIO PATH</text>
 <g fill="#212d43" stroke="#4f6287"><rect x="32" y="76" width="246" height="114" rx="14"/><rect x="337" y="76" width="246" height="114" rx="14"/><rect x="642" y="76" width="246" height="114" rx="14"/></g>
 <g font-family="system-ui, sans-serif"><g fill="#f4f7ff" font-size="24" font-weight="700"><text x="52" y="129">Windows PC</text><text x="357" y="129">Android phone</text><text x="662" y="129">Bluetooth earbuds</text></g><g fill="#b9c8e5" font-size="16"><text x="52" y="158">Captures system sound</text><text x="357" y="158">Receives PCM over LAN</text><text x="662" y="158">Plays phone media</text></g></g>
 <path d="M284 133h44m-9-8 9 8-9 8 M589 133h44m-9-8 9 8-9 8" stroke="#82d4ff" fill="none" stroke-width="2.5"/>

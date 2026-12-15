@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using Microsoft.Win32;
+
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -16,6 +16,9 @@ using System.Windows.Forms;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
+[assembly: System.Reflection.AssemblyCompany("DUOD Studio")]
+[assembly: System.Reflection.AssemblyProduct("Pocket Audio Relay")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
 sealed class AudioRelay : Form {
  const int Port=49825;
  static readonly Guid Pcm=new Guid("00000001-0000-0010-8000-00aa00389b71");
@@ -50,7 +53,7 @@ sealed class AudioRelay : Form {
   if(args.Length==2 && args[0]=="--self-test"){SelfTest(args[1]);return;}
   Application.EnableVisualStyles();
   Application.SetCompatibleTextRenderingDefault(false);
-  if (SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast) using (var splash=new DeepBrandSplash()) splash.ShowDialog();
+  if (SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast) using (var splash=new StudioSplash()) splash.ShowDialog();
   Application.Run(new AudioRelay());
  }
  AudioRelay(){
@@ -59,14 +62,14 @@ sealed class AudioRelay : Form {
   Font=new Font("Segoe UI",10); AutoScaleMode=AutoScaleMode.Dpi;
   var layout=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(24),ColumnCount=1,RowCount=0,AutoScroll=true};
   Controls.Add(layout);
-  bool dark=DeepBrandSplash.IsDark(), hc=SystemInformation.HighContrast;
-  var input=hc?SystemColors.Window:dark?Color.FromArgb(39,44,58):Color.White;
-  var ink=hc?SystemColors.WindowText:dark?Color.White:Color.FromArgb(25,32,49);
-  var accent=hc?ink:dark?Color.FromArgb(176,198,255):Color.FromArgb(38,69,155);
-  BackColor=hc?SystemColors.Window:dark?Color.FromArgb(20,22,30):Color.FromArgb(246,247,251);ForeColor=ink;
+  bool hc=SystemInformation.HighContrast;
+  var input=hc?SystemColors.Window:Color.White;
+  var ink=hc?SystemColors.WindowText:Color.FromArgb(25,32,49);
+  var accent=hc?ink:Color.FromArgb(38,69,155);
+  BackColor=hc?SystemColors.Window:Color.FromArgb(246,247,251);ForeColor=ink;
   var badge=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,0,0,6)};
-  badge.Controls.Add(new DeepMark{Size=new Size(32,32),ForeColor=ink,AccessibleName="DeepSofts logo"});
-  badge.Controls.Add(new Label{Text="DeepSofts   /   WINDOWS TRANSMITTER",ForeColor=accent,Font=new Font("Segoe UI",9,FontStyle.Bold),AutoSize=true,Margin=new Padding(5,10,0,0)});
+  badge.Controls.Add(new StudioMark{Size=new Size(110,40),ForeColor=ink,AccessibleName="DUOD Studio logo"});
+  badge.Controls.Add(new Label{Text="DUOD Studio   /   WINDOWS TRANSMITTER",ForeColor=accent,Font=new Font("Segoe UI",9,FontStyle.Bold),AutoSize=true,Margin=new Padding(12,13,0,0)});
   Add(layout,badge);
   Add(layout,new Label{Text="Pocket Audio Relay",Font=new Font("Segoe UI",22,FontStyle.Bold),AutoSize=true,ForeColor=ink});
   Add(layout,new Label{Text="Listen to this PC through your Android phone.",AutoSize=true,Margin=new Padding(3,0,3,14)});
@@ -84,7 +87,7 @@ sealed class AudioRelay : Form {
   Add(layout,new Label{Text="One phone at a time. Use only a trusted private Wi-Fi or hotspot: audio is not encrypted. Connect earbuds to the phone.",AutoSize=true,MaximumSize=new Size(475,0),Margin=new Padding(3,8,3,0)});
   state.Font=new Font("Segoe UI",10,FontStyle.Bold);state.ForeColor=accent;
   foreach(Control c in layout.Controls.Cast<Control>().Concat(buttons.Controls.Cast<Control>())){
-   if(c is Button){var b=(Button)c;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderColor=accent;b.Padding=new Padding(8,3,8,3);b.BackColor=b==start&&!hc?accent:input;b.ForeColor=b==start&&!hc?(dark?BackColor:Color.White):ink;}
+   if(c is Button){var b=(Button)c;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderColor=accent;b.Padding=new Padding(8,3,8,3);b.BackColor=b==start&&!hc?accent:input;b.ForeColor=b==start&&!hc?Color.White:ink;}
    else if(c is ComboBox || c is TextBox){c.BackColor=input;c.ForeColor=ink;}
   }
   AcceptButton=start;
@@ -265,25 +268,30 @@ sealed class Bootstrap {
 }
 
 
-sealed class DeepMark : Control {
- public DeepMark(){SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.SupportsTransparentBackColor,true);BackColor=Color.Transparent;}
+sealed class StudioMark : Control {
+ static readonly Image Logo=LoadLogo();
+ static Image LoadLogo() {
+  using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("DUODStudio.png"))
+  using(var img=Image.FromStream(stream)) return new Bitmap(img);
+ }
+ public StudioMark(){SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.SupportsTransparentBackColor,true);BackColor=Color.Transparent;}
  protected override void OnPaint(PaintEventArgs e){
-  var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;float d=Math.Min(Width,Height);g.TranslateTransform((Width-d)/2,(Height-d)/2);g.ScaleTransform(d/2048f,d/2048f);
-  using(var p=new GraphicsPath())using(var b=new SolidBrush(ForeColor)){
-   p.AddLine(223,255,1027,255);p.AddBezier(1027,255,1465,255,1824,598,1824,1025);p.AddBezier(1824,1025,1824,1131,1803,1228,1767,1314);p.AddBezier(1767,1314,1655,986,1374,766,1027,766);p.AddLine(1027,766,478,766);p.AddBezier(478,766,337,766,223,652,223,511);p.CloseFigure();
-   p.StartFigure();p.AddLine(229,1793,229,1537);p.AddBezier(229,1537,229,1396,343,1282,484,1282);p.AddLine(484,1282,1021,1282);p.AddBezier(1021,1282,1162,1282,1276,1396,1276,1537);p.AddBezier(1276,1537,1276,1679,1162,1793,1021,1793);p.CloseFigure();g.FillPath(b,p);
-  }
+  base.OnPaint(e);
+  if(Width<=0 || Height<=0)return;
+  var g=e.Graphics;g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+  float scale=Math.Min((float)Width/Logo.Width,(float)Height/Logo.Height);
+  float w=Logo.Width*scale,h=Logo.Height*scale;
+  g.DrawImage(Logo,(Width-w)/2,(Height-h)/2,w,h);
  }
 }
-sealed class DeepBrandSplash : Form {
+sealed class StudioSplash : Form {
  readonly System.Windows.Forms.Timer fade=new System.Windows.Forms.Timer{Interval=16};
  readonly System.Diagnostics.Stopwatch clock=new System.Diagnostics.Stopwatch();
- public static bool IsDark(){try{return (int)Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)==0;}catch{return false;}}
- public DeepBrandSplash(){
-  bool dark=IsDark();var ink=dark?Color.White:Color.FromArgb(21,28,46);
-  BackColor=dark?Color.FromArgb(20,22,30):Color.FromArgb(246,247,251);ClientSize=new Size(320,240);FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;ShowInTaskbar=false;Opacity=0;
-  Controls.Add(new DeepMark{Bounds=new Rectangle(110,42,100,100),ForeColor=ink,AccessibleName="DeepSofts logo"});
-  Controls.Add(new Label{Bounds=new Rectangle(0,151,320,43),Text="DeepSofts",TextAlign=ContentAlignment.MiddleCenter,ForeColor=ink,Font=new Font("Segoe UI",23,FontStyle.Bold)});
+ public StudioSplash(){
+  var ink=Color.FromArgb(21,28,46);
+  BackColor=Color.FromArgb(246,247,251);ClientSize=new Size(320,240);FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;ShowInTaskbar=false;Opacity=0;
+  Controls.Add(new StudioMark{Bounds=new Rectangle(45,54,230,90),ForeColor=ink,AccessibleName="DUOD Studio logo"});
+  Controls.Add(new Label{Bounds=new Rectangle(0,157,320,43),Text="DUOD Studio",TextAlign=ContentAlignment.MiddleCenter,ForeColor=ink,Font=new Font("Segoe UI",23,FontStyle.Bold)});
   Shown+=(s,e)=>{clock.Start();fade.Start();};fade.Tick+=(s,e)=>{var t=clock.ElapsedMilliseconds;if(t>=860){fade.Stop();Close();}else Opacity=Math.Max(0,Math.Min(1,Math.Min(t/240d,(860-t)/200d)));};
   KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)Close();};
  }
