@@ -12,7 +12,7 @@ public class Relay extends Service {
  public int onStartCommand(Intent i,int flags,int id){
  if(i==null||"stop".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
  String h=i.getStringExtra("host"), c=i.getStringExtra("code");int port=i.getIntExtra("port",49825);
- if(h==null||!privateIP(h)||c==null||!c.matches("[0-9A-F]{12}")||port<1||port>65535){stopSelf();return START_NOT_STICKY;}
+ if(h==null||!Pairing.privateIP(h)||c==null||!c.matches("[0-9A-F]{12}")||port<1||port>65535){stopSelf();return START_NOT_STICKY;}
  if(socket!=null) return START_NOT_STICKY;
  NotificationManager manager=getSystemService(NotificationManager.class);manager.createNotificationChannel(new NotificationChannel("relay","PC audio",NotificationManager.IMPORTANCE_LOW));
  PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE);

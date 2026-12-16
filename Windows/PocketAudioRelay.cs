@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
@@ -15,10 +15,11 @@ using System.Threading;
 using System.Windows.Forms;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
+using QRCoder;
 
 [assembly: System.Reflection.AssemblyCompany("DUOD Studio")]
 [assembly: System.Reflection.AssemblyProduct("Pocket Audio Relay")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
 sealed class AudioRelay : Form {
  const int Port=49825;
  static readonly Guid Pcm=new Guid("00000001-0000-0010-8000-00aa00389b71");
@@ -28,6 +29,8 @@ sealed class AudioRelay : Form {
  readonly Label state=new Label(), endpoint=new Label();
  readonly Button start=new Button(), stop=new Button(), refresh=new Button();
  readonly CheckBox tone=new CheckBox();
+ readonly FlowLayoutPanel qrCard=new FlowLayoutPanel();
+ readonly PictureBox qrImage=new PictureBox();
  Relay active;
  class Address {
   public IPAddress IP; public IPAddress Mask; public string Interface;
@@ -51,13 +54,17 @@ sealed class AudioRelay : Form {
  }
  public static void Run(string[] args) {
   if(args.Length==2 && args[0]=="--self-test"){SelfTest(args[1]);return;}
+  if(args.Length==2 && args[0]=="--qr-test"){
+   using(var bitmap=MakeQr(IPAddress.Parse("192.168.1.29"),"AB12CD34EF56"))bitmap.Save(args[1],System.Drawing.Imaging.ImageFormat.Png);
+   return;
+  }
   Application.EnableVisualStyles();
   Application.SetCompatibleTextRenderingDefault(false);
   if (SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast) using (var splash=new StudioSplash()) splash.ShowDialog();
   Application.Run(new AudioRelay());
  }
  AudioRelay(){
-  Text="Pocket Audio Relay"; ClientSize=new Size(595,575); MinimumSize=new Size(520,525);
+  Text="Pocket Audio Relay"; ClientSize=new Size(595,Math.Min(690,Screen.PrimaryScreen.WorkingArea.Height-85)); MinimumSize=new Size(520,465);
   StartPosition=FormStartPosition.CenterScreen; BackColor=Color.FromArgb(243,246,250);
   Font=new Font("Segoe UI",10); AutoScaleMode=AutoScaleMode.Dpi;
   var layout=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(24),ColumnCount=1,RowCount=0,AutoScroll=true};
@@ -84,6 +91,12 @@ sealed class AudioRelay : Form {
   start.Text="Start sharing"; stop.Text="Stop"; start.AutoSize=stop.AutoSize=true; stop.Enabled=false;
   start.Click+=(s,e)=>StartRelay(); stop.Click+=(s,e)=>StopRelay(); buttons.Controls.Add(start); buttons.Controls.Add(stop); Add(layout,buttons);
   state.Text="Idle"; state.AutoSize=true; state.MaximumSize=new Size(475,0); Add(layout,state);
+  qrCard.AutoSize=true;qrCard.WrapContents=false;qrCard.FlowDirection=FlowDirection.LeftToRight;
+  qrCard.Margin=new Padding(3,9,3,0);qrCard.Padding=new Padding(8);qrCard.BackColor=input;qrCard.Visible=false;
+  qrImage.SizeMode=PictureBoxSizeMode.AutoSize;qrImage.TabStop=false;qrImage.AccessibleName="Current session pairing QR code";
+  qrCard.Controls.Add(qrImage);
+  qrCard.Controls.Add(new Label{Text="Pair with your phone\n\nOpen PocketAudioTraches on Android,\nthen tap Scan Windows QR.",AutoSize=true,Margin=new Padding(10,18,0,0),ForeColor=ink});
+  Add(layout,qrCard);
   Add(layout,new Label{Text="One phone at a time. Use only a trusted private Wi-Fi or hotspot: audio is not encrypted. Connect earbuds to the phone.",AutoSize=true,MaximumSize=new Size(475,0),Margin=new Padding(3,8,3,0)});
   state.Font=new Font("Segoe UI",10,FontStyle.Bold);state.ForeColor=accent;
   foreach(Control c in layout.Controls.Cast<Control>().Concat(buttons.Controls.Cast<Control>())){
@@ -113,16 +126,29 @@ sealed class AudioRelay : Form {
   catch{endpoint.Text="No Windows audio output found. Enable an output or use a trusted virtual audio output, then refresh.";}
  }
  static string Code(){byte[] b=new byte[6];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(b);return BitConverter.ToString(b).Replace("-","");}
+ static Bitmap MakeQr(IPAddress ip,string code){
+  string payload=String.Format(CultureInfo.InvariantCulture,"PAR1|{0}|{1}|{2}",ip,Port,code);
+  using(var generator=new QRCodeGenerator())
+  using(var data=generator.CreateQrCode(payload,QRCodeGenerator.ECCLevel.M))
+  using(var qr=new QRCode(data))return qr.GetGraphic(5,Color.Black,Color.White,true);
+ }
+ void ClearQr(){
+  var old=qrImage.Image;qrImage.Image=null;qrCard.Visible=false;
+  if(old!=null)old.Dispose();
+ }
  void StartRelay(){
+  ClearQr();
   var address=addresses.SelectedItem as Address;if(address==null)return;
   var r=new Relay{Code=Code(),Local=address,Tone=tone.Checked};
   try {
    InitAudio(r);
    r.Server=new TcpListener(address.IP,Port);r.Server.Start(3);
+   qrImage.Image=MakeQr(address.IP,r.Code);qrCard.Visible=true;
    active=r;pairing.Text=r.Code; start.Enabled=refresh.Enabled=addresses.Enabled=tone.Enabled=false;stop.Enabled=true;
    state.Text="Waiting for your phone…";
    new Thread(()=>Serve(r,msg=>Post(r,msg))){IsBackground=true,Name="Pocket Audio Relay"}.Start();
   }catch(Exception ex){
+   StopRelay();
    if(r.Capture!=null)r.Capture.Dispose();
    if(r.Server!=null)r.Stop();
    state.Text="Cannot start: "+ex.Message+" Check your Windows audio output or try the test tone.";
@@ -130,10 +156,10 @@ sealed class AudioRelay : Form {
  }
  void Post(Relay r,string msg){
   if(IsDisposed || Disposing)return;
-  try{BeginInvoke(new Action(()=>{if(ReferenceEquals(active,r))state.Text=msg;}));}catch(InvalidOperationException){}
+  try{BeginInvoke(new Action(()=>{if(ReferenceEquals(active,r)){if(msg.StartsWith("Listener stopped:",StringComparison.Ordinal))StopRelay();state.Text=msg;}}));}catch(InvalidOperationException){}
  }
  void StopRelay(){
-  var r=active; active=null;
+  var r=active; active=null; ClearQr();
   if(r!=null)r.Stop();
   state.Text="Stopped."; pairing.Text="-"; stop.Enabled=false;refresh.Enabled=addresses.Enabled=tone.Enabled=true;start.Enabled=addresses.Items.Count>0;
  }
@@ -257,8 +283,9 @@ sealed class AudioRelay : Form {
 sealed class Bootstrap {
  [STAThread] static void Main(string[] args){
   AppDomain.CurrentDomain.AssemblyResolve+=(sender,eventArgs)=>{
-   if(new System.Reflection.AssemblyName(eventArgs.Name).Name!="NAudio")return null;
-   using(var src=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("NAudio.dll"))
+   string name=new System.Reflection.AssemblyName(eventArgs.Name).Name;
+   if(name!="NAudio" && name!="QRCoder")return null;
+   using(var src=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(name+".dll"))
    using(var buffer=new System.IO.MemoryStream()){src.CopyTo(buffer);return System.Reflection.Assembly.Load(buffer.ToArray());}
   };
   Start(args);

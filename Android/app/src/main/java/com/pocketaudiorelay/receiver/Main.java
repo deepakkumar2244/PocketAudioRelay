@@ -21,8 +21,13 @@ import java.util.Locale;
 public class Main extends Activity {
  private final Handler timer=new Handler(Looper.getMainLooper());
  private TextView status;
+ private EditText ip,port,code;
+ private Button scan,reconnect;
+ private Pairing pending;
+ private static Pairing lastPairing;
+ private boolean busy(){return Relay.state.startsWith("Connecting")||Relay.state.startsWith("Connected");}
  private int bg,fg,muted,card,accent;
- private final Runnable refresh=new Runnable(){public void run(){status.setText(Relay.state);timer.postDelayed(this,350);}};
+ private final Runnable refresh=new Runnable(){public void run(){status.setText(Relay.state);if(scan!=null)scan.setEnabled(!busy());if(reconnect!=null){reconnect.setVisibility(lastPairing==null?View.GONE:View.VISIBLE);reconnect.setEnabled(!busy());}timer.postDelayed(this,350);}};
  private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
  private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));return d;}
  private TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(fg);t.setPadding(0,dp(6),0,dp(9));return t;}
@@ -46,21 +51,39 @@ public class Main extends Activity {
   TextView name=text("PocketAudioTraches",28);name.setTypeface(Typeface.DEFAULT,Typeface.BOLD);l.addView(name);
   muted(l,"Stream Windows sound to your phone. Connect both devices to the same Wi-Fi or hotspot, then pair your earbuds in Android settings.");
   SharedPreferences p=getPreferences(0);
-  EditText ip=field(l,"PC local IP",p.getString("host",""),InputType.TYPE_CLASS_PHONE);
-  EditText port=field(l,"Server port",p.getString("port","49825"),InputType.TYPE_CLASS_NUMBER);
-  EditText code=field(l,"12-character pairing code","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+  scan=new Button(this);scan.setText("Scan Windows QR");scan.setBackgroundTintList(ColorStateList.valueOf(accent));scan.setTextColor(Color.WHITE);l.addView(scan);
+  reconnect=new Button(this);reconnect.setText("Reconnect to last PC");reconnect.setVisibility(lastPairing==null?View.GONE:View.VISIBLE);l.addView(reconnect);
+  muted(l,"Or connect manually:");
+  ip=field(l,"PC local IP",p.getString("host",""),InputType.TYPE_CLASS_PHONE);
+  port=field(l,"Server port",p.getString("port","49825"),InputType.TYPE_CLASS_NUMBER);
+  code=field(l,"12-character pairing code","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
   code.setSaveEnabled(false);
   Button connect=new Button(this);connect.setText("Connect");connect.setBackgroundTintList(ColorStateList.valueOf(accent));connect.setTextColor(dark?Color.BLACK:Color.WHITE);l.addView(connect);
   Button stop=new Button(this);stop.setText("Disconnect");l.addView(stop);
   status=text(Relay.state,17);l.addView(status);muted(l,"Use a trusted local network. Audio is not encrypted.");
   connect.setOnClickListener(v->{String h=ip.getText().toString().trim(),n=port.getText().toString().trim(),c=code.getText().toString().trim().toUpperCase(Locale.ROOT);
    int pn=0;try{pn=Integer.parseInt(n);}catch(NumberFormatException ignored){}
-   if(!Relay.privateIP(h)||pn<1||pn>65535||!c.matches("[0-9A-F]{12}")){Toast.makeText(this,"Enter a private IPv4, valid port and 12 hex characters.",Toast.LENGTH_LONG).show();return;}
-   p.edit().putString("host",h).putString("port",n).apply();startForegroundService(new Intent(this,Relay.class).putExtra("host",h).putExtra("port",pn).putExtra("code",c));
+   if(!Pairing.privateIP(h)||pn<1||pn>65535||!c.matches("[0-9A-F]{12}")){Toast.makeText(this,"Enter a private IPv4, valid port and 12 hex characters.",Toast.LENGTH_LONG).show();return;}
+   begin(new Pairing(h,pn,c));
   });
+  scan.setOnClickListener(v->{if(!busy())startActivityForResult(new Intent(this,Scan.class),41);});
+  reconnect.setOnClickListener(v->{if(lastPairing!=null)begin(lastPairing);});
   stop.setOnClickListener(v->stopService(new Intent(this,Relay.class)));
   if(b==null&&ValueAnimator.areAnimatorsEnabled())showIntro(root,scroll,dark);
  }
+ private void begin(Pairing info){
+  if(busy())return;
+  lastPairing=info;String portText=Integer.toString(info.port);
+  ip.setText(info.host);port.setText(portText);
+  getPreferences(0).edit().putString("host",info.host).putString("port",portText).apply();
+  startForegroundService(new Intent(this,Relay.class).putExtra("host",info.host).putExtra("port",info.port).putExtra("code",info.code));
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);if(request!=41||data==null)return;
+  if(data.getBooleanExtra("cameraDenied",false)){Toast.makeText(this,"Camera permission denied. You can connect manually.",Toast.LENGTH_LONG).show();return;}
+  if(result==RESULT_OK){pending=Pairing.decode(data.getStringExtra("payload"));if(pending!=null)code.setText("");}
+ }
+ @Override protected void onPostResume(){super.onPostResume();if(pending!=null){Pairing pair=pending;pending=null;begin(pair);}}
  private void showIntro(FrameLayout root,ScrollView page,boolean dark){
   page.setVisibility(View.INVISIBLE);
   FrameLayout splash=new FrameLayout(this);splash.setBackgroundColor(bg);root.addView(splash,new FrameLayout.LayoutParams(-1,-1));
